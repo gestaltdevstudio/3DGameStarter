@@ -19,12 +19,12 @@ add_library(native_app_glue STATIC
     ${ANDROID_NDK}/sources/android/native_app_glue/android_native_app_glue.c)
 
 # now build app's shared lib
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=gnu++17 -D__ANDROID__ -Wall -Werror -Wno-register -Wno-deprecated-register -Wno-overloaded-virtual -Wno-shift-op-parentheses")
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=gnu++17 -D__ANDROID__ -Wall -Wno-register -Wno-deprecated-register -Wno-error=deprecated-declarations -Wno-overloaded-virtual -Wno-shift-op-parentheses")
 
 # Export ANativeActivity_onCreate(),
 # Refer to: https://github.com/android-ndk/ndk/issues/381.
 set(CMAKE_SHARED_LINKER_FLAGS
-   "${CMAKE_SHARED_LINKER_FLAGS} -u ANativeActivity_onCreate")
+   "${CMAKE_SHARED_LINKER_FLAGS} -u ANativeActivity_onCreate -Wl,--gc-sections -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384")
 
 set(libs_DIR ${CMAKE_SOURCE_DIR}/libs)
 

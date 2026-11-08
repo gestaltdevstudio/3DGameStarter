@@ -402,7 +402,7 @@ namespace GGE
         int events;
         android_poll_source* source;
 
-        while ((id = ALooper_pollAll(0, NULL, &events,
+        while ((id = ALooper_pollOnce(0, NULL, &events,
                                      (void**)&source)) >= 0) {
 
             if (source != NULL) source->process(app, source);

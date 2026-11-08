@@ -1,74 +1,102 @@
-// Top-level build file where you can add configuration options common to all sub-projects/modules.
-
 buildscript {
     repositories {
         google()
-        jcenter()
+        mavenCentral()
     }
     dependencies {
-        classpath 'com.android.tools.build:gradle:4.0.1'
-        // NOTE: Do not place your application dependencies here; they belong
-        // in the individual module build.gradle files
+        // Plugin moderno compatível com Gradle 8+ e NDK 26
+        classpath 'com.android.tools.build:gradle:8.1.4'
     }
 }
 
 allprojects {
     repositories {
         google()
-        jcenter()
+        mavenCentral()
     }
 }
 
 apply plugin: 'com.android.application'
 
 android {
-    compileSdkVersion 26
+    namespace 'com.gds.starter'
+    compileSdk 35
+
     defaultConfig {
         applicationId "com.gds.starter"
-        minSdkVersion 19
-        targetSdkVersion 26
+        minSdk 24
+        targetSdk 35
         versionCode 1
         versionName "1.0"
+        
         ndk {
-            abiFilters 'x86', 'armeabi-v7a', //'x86_64',//, 'armeabi',
-                    'arm64-v8a'
+            abiFilters 'arm64-v8a'
+            // , 'x86_64'
         }
+        
         externalNativeBuild {
             cmake {
-                arguments '-DANDROID_STL=c++_static'
+                arguments '-DANDROID_STL=c++_static', '-DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384'
             }
         }
     }
-    sourceSets {
-        main.assets.srcDirs = ['assets']
+    
+    // ... suas outras configurações
+    aaptOptions {
+        noCompress "so"
     }
+
     buildTypes {
         release {
             minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
+
     sourceSets {
         main {
-            // let gradle pack the shared library into apk
             assets.srcDirs 'assets'
         }
     }
+
     externalNativeBuild {
         cmake {
             path "CMakeLists.txt"
         }
     }
-    ndkVersion '26.2.11394342'
-}
+// Intercepta a instalação e o build para garantir que o APK seja alinhado ANTES de ir para o dispositivo
+// tasks.matching { it.name == "installDebug" || it.name == "installRelease" }.configureEach { task ->
+//     task.doFirst {
+//         fileTree(dir: "${project.buildDir}/outputs/apk", include: "**/*.apk").each { unalignedFile ->
+//             if (!unalignedFile.name.contains("-aligned")) {
+//                 def sdkDir = android.hasProperty('sdkDirectory') ? android.sdkDirectory.absolutePath : System.env.ANDROID_SDK_ROOT ?: System.env.ANDROID_HOME
+//                 def buildToolsVersion = "36.0.0"
+//                 def zipalignPath = "$sdkDir/build-tools/$buildToolsVersion/zipalign"
+                
+//                 def alignedFile = new File(unalignedFile.parent, unalignedFile.name.replace(".apk", "-aligned.apk"))
 
-//
-//task copyTask {
-//    copy {
-//        from '../conf'
-//        into "assets/conf"
-//        include '*.*'
-//    }
-//}
-//
-//preBuild.dependsOn copyTask
+//                 println "==> [16KB] Alinhando APK antes de instalar: ${unalignedFile.name}"
+                
+//                 exec {
+//                     executable zipalignPath
+//                     args "-f", "-P", "16", "4", unalignedFile.absolutePath, alignedFile.absolutePath
+//                 }
+
+//                 if (alignedFile.exists()) {
+//                     unalignedFile.delete()
+//                     alignedFile.renameTo(unalignedFile)
+//                     println "==> [16KB] APK alinhado com sucesso!"
+//                 }
+//             }
+//         }
+//     }
+// }
+   
+
+    // compileOptions {
+    //     sourceCompatibility JavaVersion.VERSION_17
+    //     targetCompatibility JavaVersion.VERSION_17
+    // }
+
+    ndkVersion '30.0.16248370'
+}
