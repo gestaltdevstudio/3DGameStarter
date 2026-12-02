@@ -9,3 +9,6 @@
 .scannerwork
 **/IDEFiles
 plan/
+.cxx
+.vscode
+.cb

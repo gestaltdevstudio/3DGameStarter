@@ -3,29 +3,32 @@
 #include "../include/TextureRenderTarget.h"
 #include "../include/Camera2D.h"
 #include "../include/Shader.h"
-#include "../include/Drawable.h"
-#include <glad/glad.h>
+#include "../include/Drawable2D.h"
 
 namespace GGE
 {
 
 Render2DPass::Render2DPass(int width, int height)
-    : width(width), height(height),
-      pipeline(std::make_unique<Render2DPipeline>()),
-      target(std::make_unique<TextureRenderTarget>(width, height))
+        : width(width), height(height),
+            pipeline(new Render2DPipeline()),
+            target(new TextureRenderTarget(width, height))
 {
 }
 
-Render2DPass::~Render2DPass() = default;
-
-void Render2DPass::render(const Camera2D& camera, Shader& shader,
-                          const std::vector<Drawable*>& drawables)
+Render2DPass::~Render2DPass()
 {
-    render(camera, shader, drawables, target.get());
+        delete pipeline;
+        delete target;
 }
 
 void Render2DPass::render(const Camera2D& camera, Shader& shader,
-                          const std::vector<Drawable*>& drawables,
+                          const std::vector<Drawable2D*>& drawables)
+{
+    render(camera, shader, drawables, target);
+}
+
+void Render2DPass::render(const Camera2D& camera, Shader& shader,
+                          const std::vector<Drawable2D*>& drawables,
                           RenderTarget* renderTarget)
 {
     if (!pipeline)

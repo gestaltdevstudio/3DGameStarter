@@ -2,13 +2,14 @@
 #define DEFINITIONS_H_INCLUDED
 
 
-#if !defined(__WIN32__)
+#if !defined(_WIN64)
 #include<unistd.h>
 #endif
 
 #include <bitset>
 #include <sstream>
 
+#define GLM_ENABLE_EXPERIMENTAL
 #include<glm/glm.hpp>
 #include<glm/gtc/matrix_transform.hpp>
 #include<glm/gtx/quaternion.hpp>
@@ -42,7 +43,7 @@
 
 #define NUMBER_OF_JOYSTICKS 4
 
-#if defined(__WIN32__)
+#if defined(_WIN64)
 // winuser.h doesn't define it...
 #define VK_A 0x41
 #define VK_W 0x57

@@ -1,4 +1,6 @@
-#include "../include/GraphicsObjectGL.h"
+#include "../include/Drawable3D.h"
+#include "../include/GraphicsManager.h"
+#include "../include/Graphics.h"
 
 namespace GGE
 {
@@ -8,14 +10,14 @@ namespace GGE
 //        shaderType = _shaderType;
 //    }
 
-    const glm::mat4 GraphicsObjectGL::biasMatrix = glm::mat4 (
+    const glm::mat4 Drawable3D::biasMatrix = glm::mat4 (
         0.5, 0.0, 0.0, 0.0,
         0.0, 0.5, 0.0, 0.0,
         0.0, 0.0, 0.5, 0.0,
         0.5, 0.5, 0.5, 1.0
     );
 
-    GraphicsObjectGL::GraphicsObjectGL(Shader* _shader) : GraphicsObject()
+    Drawable3D::Drawable3D(Shader* _shader) : GraphicsObject()
     {
         visible=false;
         vertexPositionID = 0;
@@ -23,74 +25,67 @@ namespace GGE
         vertexNormalID = 2;
         ScaleMatrix = glm::mat4(1.0f);
         alpha=1.;
-        shader = _shader;
+        setMaterialShader(_shader);
+        ownsMesh = true;
+        setMesh(new Mesh3D());
 
         std::fill(glMatrix, glMatrix+sizeof(glMatrix)/sizeof(float), 0);
-
-		vertexBuffer = 0;
-		uvBuffer = 0;
-		normalBuffer = 0;
-		texture = 0;
+		setMaterialTexture(0);
 
         glGenVertexArrays(1, &vertexArrayID);
         glBindVertexArray(vertexArrayID);
     }
 
-    GraphicsObjectGL::~GraphicsObjectGL()
+    Drawable3D::~Drawable3D()
     {
-		if (vertexBuffer)
-			glDeleteBuffers(1, &vertexBuffer);
-		if (uvBuffer)
-			glDeleteBuffers(1, &uvBuffer);
-		if (normalBuffer)
-			glDeleteBuffers(1, &normalBuffer);
-		if (texture)
-			glDeleteTextures(1, &texture);
-		if (elementbuffer)
-			glDeleteTextures(1, &elementbuffer);
+        GLuint textureId = getMaterialTexture();
+        if (textureId)
+            glDeleteTextures(1, &textureId);
+		if (ownsMesh && getMesh())
+			delete getMesh();
     }
 
-    void GraphicsObjectGL::setGLPosition(float offSet[16])
+    void Drawable3D::setMeshReference(Mesh3D* mesh)
+    {
+        if (ownsMesh && getMesh())
+            delete getMesh();
+
+        ownsMesh = false;
+        setMesh(mesh);
+    }
+
+    void Drawable3D::setGLPosition(float offSet[16])
     {
         memcpy(glMatrix, offSet, 16 * sizeof(float));
     }
 
     // E.G. Normal Shader
-    void GraphicsObjectGL::loadGraphics(std::vector<Vector3> _vertices, std::vector<unsigned short> _indices)
+    void Drawable3D::loadGraphics(std::vector<Vector3> _vertices, std::vector<unsigned short> _indices)
     {
-        //vertexPositionID = glGetAttribLocation(shader->getShaderID(), "vertexPos");
+        if (!getMesh())
+            return;
 
-        glGenBuffers(1, &vertexBuffer);
-        glBindBuffer(GL_ARRAY_BUFFER, vertexBuffer);
-        glBufferData(GL_ARRAY_BUFFER, _vertices.size() * sizeof(Vector3), &_vertices[0], GL_STATIC_DRAW);
-
-        qtdIndices = _indices.size();
-
-        glGenBuffers(1, &elementbuffer);
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, elementbuffer);
-        glBufferData(GL_ELEMENT_ARRAY_BUFFER, _indices.size() * sizeof(unsigned short), &_indices[0], GL_STATIC_DRAW);
-
+        getMesh()->setIndexedGeometry(_vertices, _indices);
     }
 
     // E.G. Normal Shader
-    void GraphicsObjectGL::loadGraphics(const char * objName, std::vector<glm::vec3> _vertices)
+    void Drawable3D::loadGraphics(const char * objName, std::vector<glm::vec3> _vertices)
     {
-        vertexPositionID = glGetAttribLocation(shader->getShaderID(), "vertexPosition_modelspace");
+        vertexPositionID = glGetAttribLocation(getShader()->getShaderID(), "vertexPosition_modelspace");
 
 
-        glGenBuffers(1, &vertexBuffer);
-        glBindBuffer(GL_ARRAY_BUFFER, vertexBuffer);
-        glBufferData(GL_ARRAY_BUFFER, _vertices.size() * sizeof(glm::vec3), &_vertices[0], GL_STATIC_DRAW);
+        if (getMesh())
+            getMesh()->setPositionOnlyGeometry(_vertices);
 
-        Graphics::getInstance()->addGraphicsObject(objName, static_cast<GraphicsObjectGL*>(this));
+        GraphicsManager::getInstance()->addGraphicsObject3D(objName, this);
     }
 
     // E.G. 3D Shader
-    void GraphicsObjectGL::loadGraphics(const char * objName, const resourceFile *model, const resourceFile *fileBuffer)
+    void Drawable3D::loadGraphics(const char * objName, const resourceFile *model, const resourceFile *fileBuffer)
     {
 //        if (to_string(fileBuffer->fileName).find(".DDS") == std::string::npos)
 //        {
-            texture = GraphicsUtils::loadImage(fileBuffer);
+            setTexture(GraphicsUtils::loadImage(fileBuffer));
 //        }
 //        else if (to_string(fileBuffer->fileName).find(".bmp") != std::string::npos)
 //        {
@@ -103,38 +98,29 @@ namespace GGE
         loadGraphics(objName, model);
     }
 
-    GLuint GraphicsObjectGL::loadTexture(const resourceFile *fileBuffer)
+    GLuint Drawable3D::loadTexture(const resourceFile *fileBuffer)
     {
 //        return GraphicsUtils::loadDDS(fileBuffer);
         return GraphicsUtils::loadImage(fileBuffer);
     }
 
     // E.G. 3D Shader whitout texture
-    void GraphicsObjectGL::loadGraphics(const char * objName, const resourceFile *model)
+    void Drawable3D::loadGraphics(const char * objName, const resourceFile *model)
     {
 
-        vertexPositionID = glGetAttribLocation(shader->getShaderID(), "vertexPosition_modelspace");
-        vertexUVID = glGetAttribLocation(shader->getShaderID(), "vertexUV");
-        vertexNormalID = glGetAttribLocation(shader->getShaderID(), "vertexNormal_modelspace");
+        vertexPositionID = glGetAttribLocation(getShader()->getShaderID(), "vertexPosition_modelspace");
+        vertexUVID = glGetAttribLocation(getShader()->getShaderID(), "vertexUV");
+        vertexNormalID = glGetAttribLocation(getShader()->getShaderID(), "vertexNormal_modelspace");
 
         std::vector<glm::vec3> vertices;
         std::vector<glm::vec2> uvs;
         std::vector<glm::vec3> normals;
         GraphicsUtils::loadOBJ(model, vertices, uvs, normals);
 
-        glGenBuffers(1, &vertexBuffer);
-        glBindBuffer(GL_ARRAY_BUFFER, vertexBuffer);
-        glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(glm::vec3), &vertices[0], GL_STATIC_DRAW);
+        if (getMesh())
+            getMesh()->setObjGeometry(vertices, uvs, normals);
 
-        glGenBuffers(1, &uvBuffer);
-        glBindBuffer(GL_ARRAY_BUFFER, uvBuffer);
-        glBufferData(GL_ARRAY_BUFFER, uvs.size() * sizeof(glm::vec2), &uvs[0], GL_STATIC_DRAW);
-
-        glGenBuffers(1, &normalBuffer);
-        glBindBuffer(GL_ARRAY_BUFFER, normalBuffer);
-        glBufferData(GL_ARRAY_BUFFER, normals.size() * sizeof(glm::vec3), &normals[0], GL_STATIC_DRAW);
-
-        Graphics::getInstance()->addGraphicsObject(objName, static_cast<GraphicsObjectGL*>(this));
+        GraphicsManager::getInstance()->addGraphicsObject3D(objName, this);
     }
 
 //    void GraphicsObject::loadGraphics(const char * objName, const char * model)
@@ -164,18 +150,18 @@ namespace GGE
 //        Graphics::getInstance()->addGraphicsObject(objName, static_cast<GraphicsObject*>(this));
 //    }
 
-    void GraphicsObjectGL::bindShadersVars()
+    void Drawable3D::bindShadersVars()
     {
 
-        glUniformMatrix4fv(glGetUniformLocation(shader->getShaderID(), "MVP"), 1, GL_FALSE, &MVP[0][0]);
+        glUniformMatrix4fv(glGetUniformLocation(getShader()->getShaderID(), "MVP"), 1, GL_FALSE, &MVP[0][0]);
 //        glUniformMatrix4fv(glGetUniformLocation(shader->getShaderID(), "M"), 1, GL_FALSE, &ModelMatrix[0][0]);
 //        glUniformMatrix4fv(glGetUniformLocation(shader->getShaderID(), "V"), 1, GL_FALSE, &ViewMatrix[0][0]);
 
-        if (texture)
+        if (getTexture())
         {
             glActiveTexture(GL_TEXTURE0);
-            glBindTexture(GL_TEXTURE_2D, texture);
-            glUniform1i(glGetUniformLocation(shader->getShaderID(), "shaderTexture"), 0);
+            glBindTexture(GL_TEXTURE_2D, getTexture());
+            glUniform1i(glGetUniformLocation(getShader()->getShaderID(), "shaderTexture"), 0);
 
 
 //            glTexParameteri(GL_TEXTURE_2D, GL_GENERATE_MIPMAP,GL_TRUE);
@@ -194,16 +180,12 @@ namespace GGE
 //       softBody =  &_softBody;
 //    }
 
-    void GraphicsObjectGL::draw()
+    void Drawable3D::draw()
     {
 
 		ProjectionMatrix = Graphics::getInstance()->getProjectionMatrix();
 		ViewMatrix = Graphics::getInstance()->getViewMatrix();
-		ModelMatrix = glm::translate(glm::mat4(), glm::vec3((float) position.x,// * viewportSize.x / SCREEN_X,
-                                                            (float) position.y,// * viewportSize.y / SCREEN_Y,
-                                                            (float) position.z))// * viewportSize.y / SCREEN_Y))
-                * glm::rotate(orientation.w, glm::vec3(orientation.x, orientation.y, orientation.z))
-                * glm::scale(glm::vec3(scale.x, scale.y, scale.z));
+		ModelMatrix = buildModelMatrix();
 
 //		ModelMatrix = glm::mat4(1.0f);//x4(glMatrix[0], glMatrix[1], glMatrix[2], glMatrix[3],
 ////                                         glMatrix[4], glMatrix[5], glMatrix[6], glMatrix[7],
@@ -216,7 +198,7 @@ namespace GGE
         bindShadersVars();
 
         glEnableVertexAttribArray(0);
-        glBindBuffer(GL_ARRAY_BUFFER, vertexBuffer);
+        glBindBuffer(GL_ARRAY_BUFFER, getVertexBuffer());
         glVertexAttribPointer(
             0,     // attribute
             3,                  // size
@@ -256,11 +238,11 @@ namespace GGE
             // }
 
 
-            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, elementbuffer);
+            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, getElementBuffer());
 
             glDrawElements(
                 GL_TRIANGLES,      // mode
-                qtdIndices,    // count
+                getIndexCount(),    // count
                 GL_UNSIGNED_SHORT,   // type
                 (void*)0           // element array buffer offset
             );
@@ -276,5 +258,14 @@ namespace GGE
 		//glActiveTexture(0);
 
     }
+
+        glm::mat4 Drawable3D::buildModelMatrix() const
+        {
+                return glm::translate(glm::mat4(), glm::vec3((float) position.x,
+                                                                                                         (float) position.y,
+                                                                                                         (float) position.z))
+                         * glm::rotate(orientation.w, glm::vec3(orientation.x, orientation.y, orientation.z))
+                         * glm::scale(glm::vec3(scale.x, scale.y, scale.z));
+        }
 
 }
