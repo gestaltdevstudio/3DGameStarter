@@ -11,21 +11,24 @@ namespace GGE
 
 void Render2DPipeline::beginFrame(const Camera2D& camera, Shader& shader, RenderTarget* target)
 {
+    beginFrame(camera, shader, target, true);
+}
+
+void Render2DPipeline::beginFrame(const Camera2D& camera, Shader& shader, RenderTarget* target,
+                                  bool clearTarget)
+{
     GraphicsManager* gm = GraphicsManager::getInstance();
 
-    // Notificar GraphicsManager qual framebuffer usar antes de beginFrame()
-    if (target)
-    {
-        gm->bindFramebuffer(target->getFramebuffer());
-    }
-    else
-    {
-        gm->bindFramebuffer(0);
-    }
+    gm->setRenderTarget(target);
+
+    glDisable(GL_DEPTH_TEST);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
     RendererBatch2D* batch = gm->getCurrentBatch();
 
-    gm->beginFrame();
+    if (clearTarget)
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     batch->begin();
     batch->setShader(&shader);
 

@@ -11,6 +11,7 @@
 #include "RendererBatch2D.h"
 #include "Renderer3D.h"
 #include "TextRenderer.h"
+#include "RendererUI.h"
 
 namespace GGE
 {
@@ -21,6 +22,7 @@ class RenderTarget;
 class Camera2D;
 class Shader;
 class Drawable2D;
+class UIObject;
 
 struct Viewport
 {
@@ -52,6 +54,11 @@ class GraphicsManager
 public:
     static GraphicsManager* getInstance();
 
+    // nullptr selects the window framebuffer. Targets are non-owning references.
+    void setRenderTarget(RenderTarget* target);
+    RenderTarget* getRenderTarget() const;
+
+    // Clears the currently selected target once at the start of a frame/pass.
     void beginFrame();
     void endFrame();
 
@@ -59,14 +66,20 @@ public:
     void setViewport(const Viewport& vp);
     const Viewport& getViewport() const;
 
-    void bindFramebuffer(unsigned int fbo);
-
     // render batch API (claro e nítido)
     void clear2DDrawables();
     void add2DDrawable(Drawable2D* drawable);
     void set2DPipeline(Render2DPass* pipeline);
-    void render2DDrawables(const Camera2D& camera, Shader& shader, RenderTarget* target = nullptr);
+    // Each call draws to the currently selected target; pass order belongs to the caller.
+    void render2DDrawables(const Camera2D& camera, Shader& shader);
     void renderText(Text* text, Camera2D* camera);
+    void renderText(Text* text, const glm::mat4& mvp, bool depthTest);
+    void clearUIDrawables();
+    void addUIDrawable(Drawable2D* drawable);
+    void addUIText(Text* text);
+    void addUIObject(const std::string& name, UIObject* object);
+    void removeUIObject(const std::string& name);
+    void renderUI(const Camera2D& camera, Shader& shader);
     void render3DFrame();
     void set3DPipeline(Render3DPass* pipeline);
     void set3DCamera(const Camera3D& camera);
@@ -91,6 +104,7 @@ private:
     std::vector<Drawable2D*> queued2DDrawables;
     std::vector<Drawable3D*> queued3DObjects;
     TextRenderer textRenderer;
+    RendererUI uiRenderer;
     Camera3D camera3D;
     std::map<std::string, Drawable3D*> registered3DObjects;
 
@@ -100,7 +114,7 @@ private:
 
     RenderSurface surface;
     Viewport currentViewport;
-    unsigned int currentFBO = 0;
+    RenderTarget* currentRenderTarget = nullptr;
 };
 
 } // namespace GGE

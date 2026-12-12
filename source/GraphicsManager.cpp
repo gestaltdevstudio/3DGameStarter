@@ -18,17 +18,28 @@ GraphicsManager* GraphicsManager::getInstance()
     return instance;
 }
 
+void GraphicsManager::setRenderTarget(RenderTarget* target)
+{
+    currentRenderTarget = target;
+
+    if (currentRenderTarget)
+        currentRenderTarget->bind();
+    else
+    {
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glViewport(currentViewport.x, currentViewport.y,
+                   currentViewport.width, currentViewport.height);
+    }
+}
+
+RenderTarget* GraphicsManager::getRenderTarget() const
+{
+    return currentRenderTarget;
+}
+
 void GraphicsManager::beginFrame()
 {
-    glBindFramebuffer(GL_FRAMEBUFFER, currentFBO);
-
-    glViewport(
-        currentViewport.x,
-        currentViewport.y,
-        currentViewport.width,
-        currentViewport.height
-    );
-
+    setRenderTarget(currentRenderTarget);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 }
 
@@ -60,12 +71,6 @@ const Viewport& GraphicsManager::getViewport() const
     return currentViewport;
 }
 
-void GraphicsManager::bindFramebuffer(unsigned int fbo)
-{
-    currentFBO = fbo;
-    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
-}
-
 void GraphicsManager::clear2DDrawables()
 {
     queued2DDrawables.clear();
@@ -87,32 +92,63 @@ void GraphicsManager::set2DPipeline(Render2DPass* pipeline)
     active2DPass = pipeline;
 }
 
-void GraphicsManager::render2DDrawables(const Camera2D& camera, Shader& shader, RenderTarget* target)
+void GraphicsManager::render2DDrawables(const Camera2D& camera, Shader& shader)
 {
     if (active2DPass)
     {
-        RenderTarget* resolvedTarget = target;
-        if (!resolvedTarget)
-            resolvedTarget = active2DPass->getTarget();
-
-        active2DPass->render(camera, shader, queued2DDrawables, resolvedTarget);
-        active2DPass->presentToScreen();
+        active2DPass->renderIntoTarget(camera, shader, queued2DDrawables, currentRenderTarget);
         return;
     }
 
-    // fallback sem pipeline injetado
     Render2DPass localPass(currentViewport.width, currentViewport.height);
-    RenderTarget* resolvedTarget = target;
-    if (!resolvedTarget)
-        resolvedTarget = localPass.getTarget();
-
-    localPass.render(camera, shader, queued2DDrawables, resolvedTarget);
-    localPass.presentToScreen();
+    localPass.renderIntoTarget(camera, shader, queued2DDrawables, currentRenderTarget);
 }
 
 void GraphicsManager::renderText(Text* text, Camera2D* camera)
 {
     textRenderer.render(text, camera);
+}
+
+void GraphicsManager::renderText(Text* text, const glm::mat4& mvp, bool depthTest)
+{
+    textRenderer.render(text, mvp, depthTest);
+}
+
+void GraphicsManager::clearUIDrawables()
+{
+    uiRenderer.clear();
+}
+
+void GraphicsManager::addUIDrawable(Drawable2D* drawable)
+{
+    uiRenderer.addDrawable(drawable);
+}
+
+void GraphicsManager::addUIText(Text* text)
+{
+    uiRenderer.addText(text);
+}
+
+void GraphicsManager::addUIObject(const std::string& name, UIObject* object)
+{
+    uiRenderer.addObject(name, object);
+}
+
+void GraphicsManager::removeUIObject(const std::string& name)
+{
+    uiRenderer.removeObject(name);
+}
+
+void GraphicsManager::renderUI(const Camera2D& camera, Shader& shader)
+{
+    if (active2DPass)
+    {
+        uiRenderer.render(*active2DPass, camera, shader, textRenderer, currentRenderTarget);
+        return;
+    }
+
+    Render2DPass fallbackPass(currentViewport.width, currentViewport.height);
+    uiRenderer.render(fallbackPass, camera, shader, textRenderer, currentRenderTarget);
 }
 
 void GraphicsManager::set3DPipeline(Render3DPass* pipeline)
@@ -158,9 +194,14 @@ void GraphicsManager::removeGraphicsObject3D(const std::string& name)
 
 void GraphicsManager::render3DFrame()
 {
-    if (currentViewport.width > 0 && currentViewport.height > 0)
+    const int renderWidth = currentRenderTarget
+        ? currentRenderTarget->getWidth() : currentViewport.width;
+    const int renderHeight = currentRenderTarget
+        ? currentRenderTarget->getHeight() : currentViewport.height;
+
+    if (renderWidth > 0 && renderHeight > 0)
     {
-        const float aspect = (float)currentViewport.width / (float)currentViewport.height;
+        const float aspect = static_cast<float>(renderWidth) / static_cast<float>(renderHeight);
         camera3D.setPerspective(camera3D.getFovDegrees(), aspect, camera3D.getNearPlane(), camera3D.getFarPlane());
     }
 
@@ -184,12 +225,12 @@ void GraphicsManager::render3DFrame()
 
     if (active3DPass)
     {
-        active3DPass->render(camera3D, queued3DObjects);
+        active3DPass->render(camera3D, queued3DObjects, currentRenderTarget);
         return;
     }
 
     Render3DPass localPass;
-    localPass.render(camera3D, queued3DObjects);
+    localPass.render(camera3D, queued3DObjects, currentRenderTarget);
 }
 
 const Renderer3D::FrameStats& GraphicsManager::get3DStats() const

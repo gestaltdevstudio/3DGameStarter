@@ -268,16 +268,20 @@ namespace GGE
             cube3D->setOrientation(Quaternion(0.0f, 1.0f, 0.0f, glm::radians(cubeAngle)));
         }
 
-        // 1. Renderizar camada 2D primeiro (sprite dog + texto) no backbuffer via FBO
+        // A View escolhe a ordem. O target atual pode ser a janela ou um FBO.
+        gm->beginFrame();
+        gm->render3DFrame();
+
         gm->clear2DDrawables();
         for (Drawable2D* d : drawList)
             gm->add2DDrawable(d);
         gm->render2DDrawables(camera, *shader);
-        if (t && t->isVisible())
-            gm->renderText(t, &camera);
 
-        // 2. Renderizar cubo 3D por cima (só limpa depth, preserva cor 2D)
-        gm->render3DFrame();
+        // UI usa a mesma saída e preserva o conteúdo já desenhado.
+        gm->clearUIDrawables();
+        if (t && t->isVisible())
+            gm->addUIText(t);
+        gm->renderUI(camera, *shader);
     }
 
     void GameView::finishView()

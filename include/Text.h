@@ -9,10 +9,12 @@
 namespace GGE
 {
     class Font;
+    class TextLayout;
 
     class Text : public Drawable2D
     {
         friend class TextRenderer;
+        friend class TextLayout;
 
         public:
             Text();

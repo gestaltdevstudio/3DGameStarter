@@ -5,6 +5,7 @@ namespace GGE
 
     UIObject::UIObject()
     {
+        drawable = NULL;
         dimension = (Point*) malloc(sizeof(Point));
         position = (Point*) malloc(sizeof(Point));
         dimension->x = dimension->y= 1;
@@ -26,7 +27,7 @@ namespace GGE
 
     void UIObject::setDrawable( Drawable2D *_drawable)
     {
-        if (_drawable)
+        if (_drawable && _drawable->getAtlasRegion())
         {
             drawable = _drawable;
             dimension->x = drawable->getAtlasRegion()->width;

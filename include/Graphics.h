@@ -50,7 +50,6 @@ namespace GGE {
 		void	        onRender2D(float deltaTime);
 		void	        onRender3D(float deltaTime);
 		void	        onRenderDebug();
-		void			onRenderUI();
 		void			onRenderFinish();
 		void			renderResize(Point windowSize);
 		void            onSceneFinish();
@@ -59,8 +58,6 @@ namespace GGE {
 		void            addText(std::string name, Text* _text);
 		void            removeText(std::string objectName);
 		void            removeSprite(std::string objectName);
-		void            addUIObject(std::string name, UIObject* _uiObject);
-		void            removeUIObject(std::string objectName);
 		void            doGraphics(float deltaTime);
 		void            destroy();
 		void            shakeCamera();
@@ -86,7 +83,6 @@ namespace GGE {
 
 		std::map<std::string, Text*>            	texts;
 		std::map<std::string, Sprite*>          	sprites;
-		std::map<std::string, UIObject*>        	uiObjects;
 		glm::mat4                               	projectionMatrix;
 		glm::mat4                               	viewMatrix;
 		std::map<std::string, Drawable3D*> 	graphicsObjects;

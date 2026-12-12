@@ -49,14 +49,21 @@ public:
                 const std::vector<Drawable2D*>& drawables,
                 RenderTarget* target);
 
+    // Adds this pass to a target already initialized by the frame or an earlier pass.
+    void renderIntoTarget(const Camera2D& camera, Shader& shader,
+                          const std::vector<Drawable2D*>& drawables,
+                          RenderTarget* target);
+
     // Copiar FBO para tela (blit)
-    void presentToScreen();
+    void presentToScreen(RenderTarget* source = nullptr);
 
     TextureRenderTarget* getTarget() const { return target; }
 
 private:
-    int width;
-    int height;
+    void renderInternal(const Camera2D& camera, Shader& shader,
+                        const std::vector<Drawable2D*>& drawables,
+                        RenderTarget* target, bool clearTarget);
+
     Render2DPipeline* pipeline = nullptr;
     TextureRenderTarget* target = nullptr;
 };

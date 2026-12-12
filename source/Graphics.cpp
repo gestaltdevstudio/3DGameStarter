@@ -6,7 +6,6 @@ namespace GGE
 
 	Graphics::Graphics()
 	{
-	    uiObjects.clear();
 	    texts.clear();
 	    sprites.clear();
 	    animationsPaused = false;
@@ -124,7 +123,6 @@ namespace GGE
 	{
         onRender3D(deltaTime);
         onRender2D(deltaTime);
-        onRenderUI();
         onRenderFinish();
 	}
 
@@ -323,96 +321,6 @@ namespace GGE
 
     }
 
-    void Graphics::onRenderUI()
-    {
-        GLenum err;
-//        glEnable(GL_DEPTH_TEST);
-
-//        glViewport(viewportPosition.x, viewportPosition.y, (GLsizei)viewportSize.x, (GLsizei)viewportSize.y);
-        projectionMatrix = glm::ortho((float)- viewportSize.x/2, (float)viewportSize.x/2, (float)- viewportSize.y/2, (float)viewportSize.y/2, -1.0f, 1.0f);
-//        glEnable(GL_SCISSOR_TEST);
-//        glScissor(viewportPosition.x, viewportPosition.y, (GLsizei)viewportSize.x, (GLsizei)viewportSize.y);
-        viewMatrix = glm::lookAt(glm::vec3(0,0,1), glm::vec3(0,0,0), glm::vec3(0,1,0));
-
-
-            std::map<std::string, UIObject*>::iterator iter;
-        for (iter = uiObjects.begin(); iter != uiObjects.end(); ++iter)
-        {
-            UIObject *uiObject= reinterpret_cast<UIObject*>(iter->second);
-            Drawable2D *drawable = uiObject->getDrawable();
-            if (drawable->isVisible()) {
-
-
-                glm::mat4 modelMatrix = glm::translate(glm::mat4(1), glm::vec3((float) uiObject->getPosition()->x * viewportSize.x / SCREEN_X,
-                                                                               (float) uiObject->getPosition()->y * viewportSize.y / SCREEN_Y,
-                                                                               0))
-                * glm::rotate(glm::mat4(1), (float)drawable->getRotation(), glm::vec3(0,0,1))
-                * glm::scale(glm::mat4(1.0), glm::vec3((float) drawable->getScaleX() * drawable->getAtlasRegion()->width * viewportSize.x / SCREEN_X,
-                                                       (float) drawable->getScaleY() * drawable->getAtlasRegion()->height * viewportSize.y / SCREEN_Y,
-                                                       0));
-                glm::mat4 mvp = projectionMatrix * viewMatrix * modelMatrix;
-
-                glUseProgram(drawable->getShader()->getShaderID());
-                GLuint mvpID = glGetUniformLocation(drawable->getShader()->getShaderID(), "MVP");
-                glUniformMatrix4fv(mvpID, 1, GL_FALSE, &mvp[0][0]);
-
-                if (drawable->getTextureAtlas()->textureID)
-                {
-
-                    glActiveTexture(GL_TEXTURE0);
-                    glBindTexture(GL_TEXTURE_2D, drawable->getTextureAtlas()->textureID);
-                    unsigned int uniformID = glGetUniformLocation(drawable->getShader()->getShaderID(), "texture0");
-                    glUniform1i(uniformID, 0);
-
-                    glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-                    glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-                    glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-                    glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-                }
-
-                glBindVertexArray(vao);
-                glEnableVertexAttribArray(0);
-                glBindBuffer(GL_ARRAY_BUFFER, vbo);
-                glVertexAttribPointer(
-                   0,
-                   3,
-                   GL_FLOAT,
-                   GL_FALSE,
-                   0,
-                   (void*)0
-                );
-
-                glEnableVertexAttribArray(1);
-                glBindBuffer(GL_ARRAY_BUFFER, drawable->getUVBuffer());
-                glVertexAttribPointer(
-                    1,
-                    2,
-                    GL_FLOAT,
-                    GL_FALSE,
-                    0,
-                    (void*)0
-                );
-
-
-                glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo);
-
-
-                glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
-
-                glDisableVertexAttribArray(0);
-                glDisableVertexAttribArray(1);
-
-                glUseProgram(0);
-
-            }
-        }
-
-        if ((err = glGetError()) != GL_NO_ERROR) {
-            OS::getInstance()->alert("OpenGL ERR", to_string(err).c_str());
-        }
-
-    }
-
     void Graphics::addSprite(std::string objectName, Sprite *_object)
     {
          sprites.insert(std::make_pair(objectName, _object));
@@ -433,17 +341,6 @@ namespace GGE
     {
         if (texts.find(objectName) != texts.end())
             texts.erase(objectName);
-    }
-
-    void Graphics::addUIObject(std::string objectName, UIObject *_uiObject)
-    {
-        uiObjects.insert(std::make_pair(objectName, _uiObject));
-    }
-
-    void Graphics::removeUIObject(std::string objectName)
-    {
-        if (uiObjects.find(objectName) != uiObjects.end())
-            uiObjects.erase(objectName);
     }
 
     void Graphics::removeGraphicsObject(std::string objectName)

@@ -10,6 +10,9 @@ namespace GGE
         x = y = z= 0.0f;
         layer = 0;
         uvbo = 0;
+        shader = NULL;
+        atlasRegion = NULL;
+        textureAtlas = NULL;
         color = new float[4] {1., 1., 1., 1.};
         flippedX = flippedY = false;
 		rotation = 0;

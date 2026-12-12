@@ -2,6 +2,7 @@
 #define TEXTRENDERER_H_INCLUDED
 
 #include "Camera2D.h"
+#include <glm/glm.hpp>
 #include <vector>
 #include <glm/glm.hpp>
 #if defined(__ANDROID__)
@@ -34,12 +35,11 @@ public:
     TextRenderer();
     ~TextRenderer();
 
-    void render(Text* text, Camera2D* camera);
+    void render(Text* text, const Camera2D* camera);
+    void render(Text* text, const glm::mat4& mvp, bool depthTest);
 
 private:
     void updateBuffers(Text* text);
-    std::vector<glm::vec2> vertices;
-    std::vector<glm::vec2> UVs;
 };
 
 }

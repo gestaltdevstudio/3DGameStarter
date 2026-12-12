@@ -4,13 +4,13 @@
 #include "../include/Camera2D.h"
 #include "../include/Shader.h"
 #include "../include/Drawable2D.h"
+#include "../include/GraphicsManager.h"
 
 namespace GGE
 {
 
 Render2DPass::Render2DPass(int width, int height)
-        : width(width), height(height),
-            pipeline(new Render2DPipeline()),
+        : pipeline(new Render2DPipeline()),
             target(new TextureRenderTarget(width, height))
 {
 }
@@ -31,26 +31,44 @@ void Render2DPass::render(const Camera2D& camera, Shader& shader,
                           const std::vector<Drawable2D*>& drawables,
                           RenderTarget* renderTarget)
 {
+    renderInternal(camera, shader, drawables, renderTarget, true);
+}
+
+void Render2DPass::renderIntoTarget(const Camera2D& camera, Shader& shader,
+                                    const std::vector<Drawable2D*>& drawables,
+                                    RenderTarget* renderTarget)
+{
+    renderInternal(camera, shader, drawables, renderTarget, false);
+}
+
+void Render2DPass::renderInternal(const Camera2D& camera, Shader& shader,
+                                  const std::vector<Drawable2D*>& drawables,
+                                  RenderTarget* renderTarget, bool clearTarget)
+{
     if (!pipeline)
         return;
 
-    pipeline->beginFrame(camera, shader, renderTarget);
+    pipeline->beginFrame(camera, shader, renderTarget, clearTarget);
     pipeline->draw(drawables);
     pipeline->endFrame();
 }
 
-void Render2DPass::presentToScreen()
+void Render2DPass::presentToScreen(RenderTarget* source)
 {
-    if (!target)
+    RenderTarget* resolvedSource = source ? source : target;
+    if (!resolvedSource)
         return;
 
+    const Viewport& viewport = GraphicsManager::getInstance()->getViewport();
+
     // Blit FBO conteúdo para tela
-    glBindFramebuffer(GL_READ_FRAMEBUFFER, target->getFramebuffer());
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, resolvedSource->getFramebuffer());
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
 
     glBlitFramebuffer(
-        0, 0, width, height,
-        0, 0, width, height,
+        0, 0, resolvedSource->getWidth(), resolvedSource->getHeight(),
+        viewport.x, viewport.y,
+        viewport.x + viewport.width, viewport.y + viewport.height,
         GL_COLOR_BUFFER_BIT,
         GL_LINEAR
     );

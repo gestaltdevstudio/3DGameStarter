@@ -12,21 +12,11 @@ void Render3DPipeline::beginFrame(const Camera3D& camera, RenderTarget* target)
 {
     GraphicsManager* gm = GraphicsManager::getInstance();
 
-    if (target)
-    {
-        gm->bindFramebuffer(target->getFramebuffer());
-        glViewport(0, 0, target->getWidth(), target->getHeight());
-    }
-    else
-    {
-        gm->bindFramebuffer(0);
-        const Viewport& vp = gm->getViewport();
-        glViewport(vp.x, vp.y, vp.width, vp.height);
-    }
+    gm->setRenderTarget(target);
 
     glEnable(GL_DEPTH_TEST);
     glDepthMask(GL_TRUE);
-    // Só limpa depth: a cor do frame 2D já está no backbuffer e serve de fundo.
+    // Preserva a cor existente; beginFrame decide quando limpar o color buffer.
     glClear(GL_DEPTH_BUFFER_BIT);
 
     projection = camera.getProjectionMatrix();
