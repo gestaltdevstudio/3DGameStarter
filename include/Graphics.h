@@ -25,7 +25,7 @@
 #endif
 #include "GraphicsUtils.h"
 #include "Sprite.h"
-#include "Entity.h"
+#include "Entity3D.h"
 #include "Text.h"
 #include "Button.h"
 #include "GraphicsObject.h"
@@ -66,8 +66,6 @@ namespace GGE {
 		glm::mat4        getProjectionMatrix();
 		glm::mat4        getViewMatrix();
 		void            drawCube(float size);
-		void addEntity(Entity *_object);
-		void removeEntity(std::string objectName);
 		inline void setAnimationsPaused(bool _animationsPaused) { animationsPaused = _animationsPaused; };
 
 		inline Point 	getViewportSize() { return viewportSize; };

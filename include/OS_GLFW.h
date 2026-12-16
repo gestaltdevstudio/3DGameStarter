@@ -41,6 +41,8 @@ namespace GGE {
             bool getRunning();
             bool isFocused();
             const Point getMouseCoord();
+            bool isPointerDown(int index);
+            Point getPointerCoord(int index);
             float getTime();
             inline void setMouseCoord(Point p) { mouseCoord = p; }
             int alert( const char *lpCaption, const char *lpText );

@@ -2,9 +2,8 @@
 #define GAMEMODEL_H_INCLUDED
 
 #include "Model.h"
-#include "Entity.h"
+#include "Entity3D.h"
 #include "InputSystem.h"
-#include "Graphics.h"
 
 namespace GGE
 {
@@ -12,22 +11,25 @@ namespace GGE
     class GameModel : public Model
     {
         public:
+            GameModel();
             ~GameModel();
             void step(float deltaTime);
             void finishModel();
             void initModel();
-            inline Entity* getPlayer() { return player; };
+            inline Entity3D* getPlayer() { return &player; }
             void interpolate(float alpha);
             void checkCollision();
+            void setTouchControls(bool left, bool right, bool jump);
 
         protected:
-            Entity *player;
-            Entity *floor;
-
-            float jumpingTimer;
+            Entity3D player;
+            bool touchLeft;
+            bool touchRight;
+            bool touchJump;
+            bool jumpWasDown;
             bool jumping;
-
-            Vector2 playerVelocity;
+            float floorHeight;
+            float turnAngle;
 
     };
 

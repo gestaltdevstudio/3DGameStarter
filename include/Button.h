@@ -13,6 +13,7 @@ namespace GGE
             Button();
             virtual ~Button();
             bool isClicked(Point inputPoint);
+            bool contains(Point inputPoint);
 
 
         protected:

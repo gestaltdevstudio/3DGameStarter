@@ -104,7 +104,6 @@ namespace GGE
         playerSprite->setCurrentAnimationName("Idle", ANIM_LOOP_PINGPONG);
         playerSprite->setShader(shader);
         playerSprite->setIsVisible(true);
-        playerSprite->setEntity(gameModel->getPlayer());
 //        Graphics::getInstance()->addSprite("test", playerSprite);
 
 
@@ -130,6 +129,30 @@ namespace GGE
         // Configura pipeline de render 2D no gerenciador. A GameView não controla o ciclo GL.
         gm->set2DPipeline(new Render2DPass(1920, 1080));
         gm->set3DPipeline(new Render3DPass());
+
+        // Os mesmos botões servem ao toque em mobile e ao mouse no desktop.
+        const auto makeButton = [this, gm](const char* name, const char* region,
+                                           int x, int y, float angle, bool flipX, float scale)
+        {
+            Button* button = new Button();
+            Drawable2D* drawable = new Drawable2D();
+            drawable->loadRegion(region, atlas);
+            drawable->setShader(shader);
+            drawable->setIsVisible(true);
+            drawable->setRotation(angle);
+            drawable->setFlippedX(flipX);
+            drawable->setScaleX(scale);
+            drawable->setScaleY(scale);
+            button->setDrawable(drawable);
+            button->setPosition(x, y);
+            gm->addUIObject(name, button);
+            return button;
+        };
+        leftButton = makeButton("control-left", "arrow", -800, -390, 0.0f, false, 0.9f);
+        rightButton = makeButton("control-right", "arrow", -630, -390, 0.0f, true, 0.9f);
+        // Botão de salto à direita para uso confortável com a mão direita no celular.
+        jumpButton = makeButton("control-jump", "arrow", 800, -390, -1.5707963f, false, 0.9f);
+        exitButton = makeButton("control-exit", "exitButton", 850, 440, 0.0f, false, 0.65f);
 
         // === 3D: câmera + shader + cubo girando ===
         sh3D = new Shader();
@@ -198,10 +221,8 @@ namespace GGE
         cube3D->setVisible(true);
         Vector4 cubeColor = {1.0f, 1.0f, 1.0f, 1.0f};
         cube3D->setColor(cubeColor);
-        cube3D->setPosition({0.0f, 0.0f, 0.0f});
+        cube3D->setEntity(gameModel->getPlayer());
         cube3D->setAlpha(0.5f);
-        cube3D->setScale({1.5f, 1.5f, 1.5f});
-        cubeAngle = 0.0f;
         gm->addGraphicsObject3D("cube", cube3D);
     }
 
@@ -210,7 +231,25 @@ namespace GGE
         if (!shader)
             return;
 
-        // === FASE 1: Atualizar estado do sprite (do model) ===
+        // Ponteiros são abstraídos pela implementação de OS de cada plataforma.
+        OS* os = OS::getInstance();
+        const Point click = os->getMouseCoord();
+        if (exitButton && exitButton->isClicked(click))
+            os->setRunning(false);
+
+        bool touchLeft = false, touchRight = false, touchJump = false;
+        for (int pointer = 0; pointer < 2; ++pointer)
+        {
+            if (!os->isPointerDown(pointer))
+                continue;
+            const Point point = os->getPointerCoord(pointer);
+            touchLeft = touchLeft || leftButton->contains(point);
+            touchRight = touchRight || rightButton->contains(point);
+            touchJump = touchJump || jumpButton->contains(point);
+        }
+        gameModel->setTouchControls(touchLeft, touchRight, touchJump);
+
+        // === FASE 1: Atualizar estado do sprite ===
         // (lê do model, atualiza posição/visibilidade/z)
         if (!animationsPaused && playerSprite)
         {
@@ -261,13 +300,6 @@ namespace GGE
         // Enfileirar drawables no GraphicsManager.
         GraphicsManager* gm = GraphicsManager::getInstance();
 
-        // === Rotacionar cubo ===
-        if (cube3D)
-        {
-            cubeAngle += deltaTime * 4.2f;
-            cube3D->setOrientation(Quaternion(0.0f, 1.0f, 0.0f, glm::radians(cubeAngle)));
-        }
-
         // A View escolhe a ordem. O target atual pode ser a janela ou um FBO.
         gm->beginFrame();
         gm->render3DFrame();
@@ -287,6 +319,10 @@ namespace GGE
     void GameView::finishView()
     {
         GraphicsManager::getInstance()->removeGraphicsObject3D("cube");
+        GraphicsManager::getInstance()->removeUIObject("control-left");
+        GraphicsManager::getInstance()->removeUIObject("control-right");
+        GraphicsManager::getInstance()->removeUIObject("control-jump");
+        GraphicsManager::getInstance()->removeUIObject("control-exit");
         delete cube3D;
         delete sh3D;
         delete playerSprite;
@@ -295,6 +331,10 @@ namespace GGE
         delete f;
         delete textSh;
         delete t;
+        delete leftButton;
+        delete rightButton;
+        delete jumpButton;
+        delete exitButton;
     }
 
 }

@@ -2,7 +2,7 @@
 #define GRAPHICSOBJECT_H_INCLUDED
 
 #include "Definitions.h"
-#include "Entity.h"
+#include "Entity3D.h"
 #include "Material3D.h"
 
 #include <vector>
@@ -50,8 +50,8 @@ namespace GGE {
             inline Vector3 getPosition() { return position; }
             inline void setRenderOrder(const unsigned int _renderOrder) { renderOrder = _renderOrder; }
             inline unsigned int getRenderOrder() {return renderOrder;}
-            inline Entity* getEntity() { return entity;}
-            inline void setEntity(Entity* _entity) { entity = _entity;}
+            inline Entity3D* getEntity() { return entity;}
+            inline void setEntity(Entity3D* _entity) { entity = _entity;}
             inline void setMaterialShader(Shader* _shader) { material.setShader(_shader); }
             inline Shader* getMaterialShader() const { return material.getShader(); }
             inline void setMaterialTexture(GLuint _texture) { material.setTextureId(_texture); }
@@ -69,20 +69,24 @@ namespace GGE {
             inline Mesh3D* getMesh() const { return mesh; }
             inline glm::mat4 buildModelMatrix() const
             {
+                const Vector3& modelPosition = entity ? *entity->getPosition() : position;
+                const Vector3& modelScale = entity ? *entity->getSize() : scale;
+                const Quaternion& modelOrientation = entity ? *entity->getOrientation() : orientation;
+
                 const glm::mat4 translation = glm::translate(
                     glm::mat4(1.0f),
-                    glm::vec3((float)position.x, (float)position.y, (float)position.z));
+                    glm::vec3(modelPosition.x, modelPosition.y, modelPosition.z));
 
                 glm::mat4 rotation(1.0f);
-                const glm::vec3 axis((float)orientation.x, (float)orientation.y, (float)orientation.z);
+                const glm::vec3 axis(modelOrientation.x, modelOrientation.y, modelOrientation.z);
                 if (glm::length2(axis) > 0.0f)
                 {
-                    rotation = glm::toMat4(glm::angleAxis(orientation.w, glm::normalize(axis)));
+                    rotation = glm::toMat4(glm::angleAxis(modelOrientation.w, glm::normalize(axis)));
                 }
 
                 const glm::mat4 scaling = glm::scale(
                     glm::mat4(1.0f),
-                    glm::vec3((float)scale.x, (float)scale.y, (float)scale.z));
+                    glm::vec3(modelScale.x, modelScale.y, modelScale.z));
 
                 return translation * rotation * scaling;
             }
@@ -96,7 +100,7 @@ namespace GGE {
             bool    visible;
             float   alpha;
             unsigned int  renderOrder;
-            Entity  *entity;
+            Entity3D  *entity;
             Material3D material;
                 Mesh3D* mesh;
     };

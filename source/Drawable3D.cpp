@@ -275,24 +275,4 @@ namespace GGE
 
     }
 
-        glm::mat4 Drawable3D::buildModelMatrix() const
-        {
-                const glm::mat4 translation = glm::translate(
-                    glm::mat4(1.0f),
-                    glm::vec3((float)position.x, (float)position.y, (float)position.z));
-
-                glm::mat4 rotation(1.0f);
-                const glm::vec3 axis((float)orientation.x, (float)orientation.y, (float)orientation.z);
-                if (glm::length2(axis) > 0.0f)
-                {
-                    rotation = glm::toMat4(glm::angleAxis(orientation.w, glm::normalize(axis)));
-                }
-
-                const glm::mat4 scaling = glm::scale(
-                    glm::mat4(1.0f),
-                    glm::vec3((float)scale.x, (float)scale.y, (float)scale.z));
-
-                return translation * rotation * scaling;
-        }
-
 }

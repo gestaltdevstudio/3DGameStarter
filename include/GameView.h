@@ -33,6 +33,9 @@ namespace GGE
             Font *f;
             Text *t;
             Button *exitButton;
+            Button *leftButton;
+            Button *rightButton;
+            Button *jumpButton;
 //            Drawable *quad;
             float w;
             bool animationsPaused;
@@ -40,17 +43,10 @@ namespace GGE
             Camera2D camera;
 
             Drawable3D* cube3D = nullptr;
-            float cubeAngle = 0.0f;
 
             // Computa as UVs para as 6 faces do cubo a partir de uma região do atlas.
             static std::vector<glm::vec2> buildCubeFaceUVs(
                 const AtlasRegion* region, float atlasW, float atlasH);
-
-#if !defined(GGE_DESKTOP)
-            Button *leftButton;
-            Button *rightButton;
-            Button *jumpButton;
-#endif
 
     };
 

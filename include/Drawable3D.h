@@ -39,7 +39,6 @@ namespace GGE {
             inline GLuint getElementBuffer() { return getMesh() ? getMesh()->getElementBuffer() : 0; }
             inline GLuint getUVBuffer() { return getMesh() ? getMesh()->getUVBuffer() : 0; }
             inline GLsizei getIndexCount() { return getMesh() ? getMesh()->getIndexCount() : 0; }
-            glm::mat4 buildModelMatrix() const;
 
         protected:
             float glMatrix[16];

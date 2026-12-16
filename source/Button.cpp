@@ -13,11 +13,16 @@ namespace GGE
 
     bool Button::isClicked(Point inputPoint)
     {
-//        if (inputPoint.x > -900 && inputPoint.x !=0)
-//        std::cout << inputPoint.x << " " << inputPoint.y << " : " << position->x << " " << position->y << std::endl;
+        return contains(inputPoint) && drawable && drawable->isVisible();
+    }
 
-        return (inputPoint.x >= position->x - round(dimension->x/2) && inputPoint.y >= position->y - round(dimension->y/2) &&
-                inputPoint.x <= position->x + round(dimension->x/2) && inputPoint.y <= position->y + round(dimension->y/2) && drawable->isVisible());
+    bool Button::contains(Point inputPoint)
+    {
+        return position && dimension &&
+            inputPoint.x >= position->x - dimension->x / 2 &&
+            inputPoint.y >= position->y - dimension->y / 2 &&
+            inputPoint.x <= position->x + dimension->x / 2 &&
+            inputPoint.y <= position->y + dimension->y / 2;
 
     }
 

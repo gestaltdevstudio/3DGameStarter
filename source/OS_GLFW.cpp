@@ -214,6 +214,24 @@ namespace GGE
         return _return;
     }
 
+    bool OS::isPointerDown(int index)
+    {
+        return index == 0 && window &&
+               glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
+    }
+
+    Point OS::getPointerCoord(int index)
+    {
+        Point invalid = {-SCREEN_X - 10, -SCREEN_Y - 10};
+        if (index != 0 || !window)
+            return invalid;
+
+        double x = 0.0, y = 0.0;
+        glfwGetCursorPos(window, &x, &y);
+        Point position = {static_cast<int>(x), static_cast<int>(y)};
+        return calculateMousePoint(position);
+    }
+
     std::string OS::getJoystickName(int joy)
     {
         return to_string(glfwGetJoystickName(joy));

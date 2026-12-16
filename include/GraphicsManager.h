@@ -8,6 +8,7 @@
 #include "GLPlatform.h"
 #include "Camera3D.h"
 #include "Drawable3D.h"
+#include "Entity3D.h"
 #include "RendererBatch2D.h"
 #include "Renderer3D.h"
 #include "TextRenderer.h"

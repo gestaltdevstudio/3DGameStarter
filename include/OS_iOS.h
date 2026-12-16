@@ -64,6 +64,12 @@ namespace GGE {
         inline void setTouchCoord(Point p) { touchCoord = p;}
 
         inline Point getInputCoord(int index) { return inputCoord[index]; }
+        inline bool isPointerDown(int index) const {
+            return index >= 0 && index < 2 && handID[index] >= 0;
+        }
+        inline Point getPointerCoord(int index) const {
+            return index >= 0 && index < 2 ? inputCoord[index] : Point{-SCREEN_X - 10, -SCREEN_Y - 10};
+        }
 
         Point getWindowSize();
 
